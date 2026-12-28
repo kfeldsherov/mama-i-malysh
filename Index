@@ -1,0 +1,501 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf1e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Мама и малыш">
+<title>Мама и малыш</title>
+
+<style>
+:root {
+  --bg:#f3f5ed;
+  --card:#ffffff;
+  --mint:#b8d2bb;
+  --mint-dark:#64856a;
+  --olive:#929e78;
+  --text:#38433a;
+  --muted:#899187;
+  --pink:#f3e5e3;
+  --border:#e7ebe3;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  padding:0 0 calc(85px + env(safe-area-inset-bottom));
+}
+header {
+  padding:22px 20px 12px;
+  text-align:center;
+}
+header h1 {
+  margin:0;
+  font-size:25px;
+  font-weight:650;
+  letter-spacing:-.6px;
+}
+header p {
+  margin:7px 0 0;
+  color:var(--muted);
+  font-size:13px;
+}
+main {max-width:520px;margin:auto;padding:10px 17px}
+.card {
+  background:var(--card);
+  border-radius:21px;
+  padding:19px;
+  margin-bottom:15px;
+  box-shadow:0 3px 14px #50634c0a;
+}
+.section-title {
+  font-size:17px;
+  font-weight:650;
+  margin:0 0 15px;
+}
+.last {
+  background:#e5eee4;
+  text-align:center;
+  padding:23px 15px;
+}
+.last .label {color:#738776;font-size:13px}
+.last .time {
+  font-size:35px;
+  font-weight:700;
+  margin:8px 0 4px;
+  color:#526e56;
+}
+.last .side {font-size:14px;color:#607b63}
+.last .elapsed {font-size:13px;color:#839282;margin-top:10px}
+.buttons {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.feed {
+  min-height:112px;
+  border:0;
+  border-radius:20px;
+  font-size:19px;
+  font-weight:650;
+  color:#49634d;
+  background:#dceade;
+  cursor:pointer;
+}
+.feed.right {background:#e8eddf;color:#68764f}
+.feed:active {transform:scale(.97)}
+.feed small {
+  display:block;
+  font-size:12px;
+  font-weight:400;
+  margin-top:7px;
+}
+.action {
+  border:0;
+  background:#edf2eb;
+  color:#5f7861;
+  padding:12px 15px;
+  border-radius:13px;
+  font-size:14px;
+  cursor:pointer;
+}
+.action.danger {background:#f7e9e6;color:#a46c63}
+.row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.record {
+  padding:13px 0;
+  border-bottom:1px solid var(--border);
+}
+.record:last-child {border-bottom:0}
+.record strong {font-size:15px}
+.record small {display:block;color:var(--muted);margin-top:4px}
+.record-actions {display:flex;gap:6px}
+.record-actions button {
+  border:0;background:#f0f3ed;color:#647764;
+  border-radius:10px;padding:8px 10px;font-size:12px;
+}
+nav {
+  position:fixed;
+  z-index:5;
+  bottom:0;left:0;right:0;
+  background:#ffffffed;
+  backdrop-filter:blur(15px);
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--border);
+}
+nav button {
+  border:0;background:none;color:#899487;
+  font-size:11px;padding:6px 0;cursor:pointer;
+}
+nav button span {display:block;font-size:21px;margin-bottom:4px}
+nav button.active {color:var(--mint-dark);font-weight:650}
+.stat-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.stat {
+  background:#f3f6ef;border-radius:15px;padding:15px;
+}
+.stat strong {display:block;font-size:23px;margin-bottom:5px}
+.stat small {color:var(--muted);font-size:12px}
+.bar-row {
+  display:grid;grid-template-columns:65px 1fr 35px;
+  gap:8px;align-items:center;margin:13px 0;font-size:12px;
+}
+.bar-bg {height:10px;background:#edf0e9;border-radius:10px;overflow:hidden}
+.bar-fill {height:100%;background:#a9c5ab;border-radius:10px}
+input {
+  width:100%;padding:13px;border:1px solid var(--border);
+  border-radius:12px;font-size:16px;background:white;color:var(--text);
+}
+label {display:block;font-size:13px;color:var(--muted);margin:13px 0 6px}
+dialog {
+  width:calc(100% - 32px);max-width:420px;
+  border:0;border-radius:22px;padding:22px;
+  color:var(--text);
+}
+dialog::backdrop {background:#24312677}
+dialog h2 {margin-top:0;font-size:20px}
+dialog .action {margin-top:15px;width:100%}
+.hidden {display:none!important}
+.muted {color:var(--muted);font-size:13px}
+.empty {text-align:center;padding:25px 5px;color:var(--muted);font-size:14px}
+</style>
+</head>
+
+<body>
+<header>
+  <h1>Мама и малыш</h1>
+  <p id="today"></p>
+</header>
+
+<main>
+<section id="home">
+  <div class="card last">
+    <div class="label">Последнее кормление</div>
+    <div class="time" id="lastTime">—</div>
+    <div class="side" id="lastSide">Записей пока нет</div>
+    <div class="elapsed" id="elapsed"></div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title">Начать кормление</h2>
+    <div class="buttons">
+      <button class="feed" onclick="addRecord('left')">
+        Левая
+        <small>грудь</small>
+      </button>
+      <button class="feed right" onclick="addRecord('right')">
+        Правая
+        <small>грудь</small>
+      </button>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom:15px">
+    <button class="action danger" onclick="undoLast()">↶ Отменить последнее действие</button>
+    <span class="muted" id="countToday"></span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <h2 class="section-title" style="margin:0">Последние кормления</h2>
+      <button class="action" onclick="showPage('history')">Все</button>
+    </div>
+    <div id="recent"></div>
+  </div>
+</section>
+
+<section id="history" class="hidden">
+  <div class="card">
+    <h2 class="section-title">История кормлений</h2>
+    <div id="historyList"></div>
+  </div>
+</section>
+
+<section id="stats" class="hidden">
+  <div class="card">
+    <h2 class="section-title">Статистика за сегодня</h2>
+    <div class="stat-grid" id="dailyStats"></div>
+  </div>
+  <div class="card">
+    <h2 class="section-title">Интервалы между кормлениями</h2>
+    <div id="intervalStats"></div>
+  </div>
+  <div class="card">
+    <h2 class="section-title">Статистика за неделю</h2>
+    <div id="weekStats"></div>
+  </div>
+  <div class="card">
+    <h2 class="section-title">Статистика за месяц</h2>
+    <div id="monthStats"></div>
+  </div>
+  <div class="card">
+    <h2 class="section-title">Кормления по времени суток</h2>
+    <div id="chart"></div>
+  </div>
+  <div class="card">
+    <h2 class="section-title">За всё время</h2>
+    <div id="allStats"></div>
+  </div>
+</section>
+
+<section id="settings" class="hidden">
+  <div class="card">
+    <h2 class="section-title">Настройки</h2>
+    <p>Мама и малыш</p>
+    <p class="muted">Личный дневник грудного вскармливания.</p>
+    <div class="record">
+      <strong>Часовой пояс</strong>
+      <small id="timezone"></small>
+    </div>
+    <div class="record">
+      <strong>Хранение данных</strong>
+      <small>Демонстрационная версия: локальное хранение браузера.</small>
+    </div>
+    <p class="muted">В следующей версии здесь появятся регистрация, вход, восстановление пароля и синхронизация.</p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button class="active" onclick="showPage('home',this)"><span>⌂</span>Главная</button>
+  <button onclick="showPage('history',this)"><span>◷</span>История</button>
+  <button onclick="showPage('stats',this)"><span>▥</span>Статистика</button>
+  <button onclick="showPage('settings',this)"><span>⚙</span>Настройки</button>
+</nav>
+
+<dialog id="editDialog">
+  <h2>Редактировать запись</h2>
+  <form id="editForm">
+    <input type="hidden" id="editId">
+    <label>Сторона кормления</label>
+    <select id="editSide" style="width:100%;padding:13px;border-radius:12px;border:1px solid #e7ebe3;font-size:16px">
+      <option value="left">Левая грудь</option>
+      <option value="right">Правая грудь</option>
+    </select>
+    <label>Дата и время</label>
+    <input id="editDate" type="datetime-local" required>
+    <button class="action" type="submit">Сохранить изменения</button>
+    <button class="action danger" type="button" onclick="closeEdit()">Отмена</button>
+  </form>
+</dialog>
+
+<script>
+const STORAGE_KEY = "mamaBabyRecords";
+let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+let undoRecord = null;
+
+const $ = id => document.getElementById(id);
+const now = () => new Date();
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  render();
+}
+
+function localInputDate(date) {
+  const d = new Date(date);
+  const pad = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+
+    "T"+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+
+function dateText(value) {
+  return new Date(value).toLocaleDateString("ru-RU",{
+    day:"numeric",month:"long",year:"numeric"
+  });
+}
+function timeText(value) {
+  return new Date(value).toLocaleTimeString("ru-RU",{
+    hour:"2-digit",minute:"2-digit"
+  });
+}
+function sideText(side) {
+  return side==="left" ? "Левая грудь" : "Правая грудь";
+}
+function sorted() {
+  return [...records].sort((a,b)=>new Date(b.date)-new Date(a.date));
+}
+function addRecord(side) {
+  const record = {
+    id: crypto.randomUUID(),
+    side,
+    date: now().toISOString()
+  };
+  records.push(record);
+  undoRecord = record.id;
+  save();
+}
+function undoLast() {
+  if(!undoRecord) {
+    alert("Нет записи, которую можно отменить.");
+    return;
+  }
+  const index = records.findIndex(r=>r.id===undoRecord);
+  if(index<0) return;
+  records.splice(index,1);
+  undoRecord=null;
+  save();
+}
+function editRecord(id) {
+  const r=records.find(x=>x.id===id);
+  if(!r)return;
+  $("editId").value=id;
+  $("editSide").value=r.side;
+  $("editDate").value=localInputDate(r.date);
+  $("editDialog").showModal();
+}
+function closeEdit() {$("editDialog").close()}
+
+$("editForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const r=records.find(x=>x.id===$("editId").value);
+  if(!r)return;
+  r.side=$("editSide").value;
+  r.date=new Date($("editDate").value).toISOString();
+  closeEdit();
+  save();
+});
+
+function deleteRecord(id) {
+  if(!confirm("Удалить эту запись?"))return;
+  records=records.filter(r=>r.id!==id);
+  if(undoRecord===id)undoRecord=null;
+  save();
+}
+
+function recordHTML(r) {
+  return `<div class="record">
+    <div class="row">
+      <div>
+        <strong>${timeText(r.date)} · ${sideText(r.side)}</strong>
+        <small>${dateText(r.date)}</small>
+      </div>
+      <div class="record-actions">
+        <button onclick="editRecord('${r.id}')">Изменить</button>
+        <button onclick="deleteRecord('${r.id}')">Удалить</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function sameDay(a,b) {
+  return a.getFullYear()===b.getFullYear() &&
+    a.getMonth()===b.getMonth() &&
+    a.getDate()===b.getDate();
+}
+function getIntervals(list) {
+  const arr=[...list].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const result=[];
+  for(let i=1;i<arr.length;i++)
+    result.push((new Date(arr[i].date)-new Date(arr[i-1].date))/60000);
+  return result;
+}
+function duration(minutes) {
+  if(!Number.isFinite(minutes))return "—";
+  const h=Math.floor(minutes/60),m=Math.round(minutes%60);
+  return h ? `${h} ч ${m} мин` : `${m} мин`;
+}
+function periodCount(start,end) {
+  return records.filter(r=>new Date(r.date)>=start && new Date(r.date)<end);
+}
+function startOfDay(d) {
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate());
+}
+
+function render() {
+  const list=sorted();
+  const today=now();
+  const todayRecords=list.filter(r=>sameDay(new Date(r.date),today));
+
+  $("today").textContent=today.toLocaleDateString("ru-RU",{
+    weekday:"long",day:"numeric",month:"long",year:"numeric"
+  });
+  $("timezone").textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  if(list.length) {
+    const last=list[0];
+    $("lastTime").textContent=timeText(last.date);
+    $("lastSide").textContent=sideText(last.side);
+    $("elapsed").textContent="Прошло "+duration((today-new Date(last.date))/60000);
+  } else {
+    $("lastTime").textContent="—";
+    $("lastSide").textContent="Записей пока нет";
+    $("elapsed").textContent="";
+  }
+
+  $("countToday").textContent=todayRecords.length+" сегодня";
+  $("recent").innerHTML=list.slice(0,4).map(recordHTML).join("") ||
+    '<div class="empty">Пока нет записей</div>';
+  $("historyList").innerHTML=list.map(recordHTML).join("") ||
+    '<div class="empty">История пока пуста</div>';
+
+  const left=todayRecords.filter(r=>r.side==="left").length;
+  const right=todayRecords.filter(r=>r.side==="right").length;
+  const intervals=getIntervals(todayRecords);
+  const avg=intervals.length?intervals.reduce((a,b)=>a+b,0)/intervals.length:NaN;
+
+  $("dailyStats").innerHTML=`
+    <div class="stat"><strong>${todayRecords.length}</strong><small>Всего кормлений</small></div>
+    <div class="stat"><strong>${duration(avg)}</strong><small>Средний интервал</small></div>
+    <div class="stat"><strong>${left}</strong><small>Левая грудь</small></div>
+    <div class="stat"><strong>${right}</strong><small>Правая грудь</small></div>`;
+
+  $("intervalStats").innerHTML=`
+    <p>Средний: <strong>${duration(avg)}</strong></p>
+    <p>Минимальный: <strong>${intervals.length?duration(Math.min(...intervals)):"—"}</strong></p>
+    <p>Максимальный: <strong>${intervals.length?duration(Math.max(...intervals)):"—"}</strong></p>
+    <small class="muted">Интервалы рассчитываются между последовательными началами кормлений за сегодня.</small>`;
+
+  const dayStart=startOfDay(today);
+  const weekStart=new Date(dayStart);
+  weekStart.setDate(weekStart.getDate()-6);
+  const monthStart=new Date(today.getFullYear(),today.getMonth(),1);
+  const week=periodCount(weekStart,new Date(dayStart.getTime()+86400000));
+  const month=periodCount(monthStart,new Date(dayStart.getTime()+86400000));
+
+  $("weekStats").innerHTML=`Всего кормлений за последние 7 дней: <strong>${week.length}</strong>`;
+  $("monthStats").innerHTML=`Всего кормлений за текущий месяц: <strong>${month.length}</strong>`;
+  $("allStats").innerHTML=`Всего записей: <strong>${records.length}</strong>`;
+
+  const buckets=[
+    ["00–06",0,6],["06–12",6,12],["12–18",12,18],["18–24",18,24]
+  ];
+  const counts=buckets.map(b=>list.filter(r=>{
+    const d=new Date(r.date).getHours();
+    return d>=b[1] && d<b[2];
+  }).length);
+  const max=Math.max(1,...counts);
+  $("chart").innerHTML=buckets.map((b,i)=>`
+    <div class="bar-row">
+      <span>${b[0]}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${counts[i]/max*100}%"></div></div>
+      <strong>${counts[i]}</strong>
+    </div>`).join("");
+}
+
+function showPage(id,button) {
+  ["home","history","stats","settings"].forEach(p=>$(p).classList.toggle("hidden",p!==id));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  const buttons=[...document.querySelectorAll("nav button")];
+  const index=["home","history","stats","settings"].indexOf(id);
+  buttons[index].classList.add("active");
+  window.scrollTo(0,0);
+}
+
+render();
+setInterval(render,30000);
+</script>
+</body>
+</html>
