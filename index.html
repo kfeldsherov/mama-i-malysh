@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -7,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Мама и малыш">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>Мама и малыш</title>
 <style>
 :root {
@@ -205,7 +208,7 @@ dialog .action {margin-top:15px;width:100%}
   <h1>Мама и малыш</h1>
   <p id="today"></p>
 </header>
-<!-- АВТОРИЗАЦИЯ -->
+
 <section id="authPanel">
   <div class="card">
     <h2 class="section-title">Личный кабинет</h2>
@@ -249,7 +252,7 @@ dialog .action {margin-top:15px;width:100%}
     </form>
   </div>
 </section>
-<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+
 <main id="appMain" class="hidden">
 <section id="home">
   <div class="card last">
@@ -283,12 +286,14 @@ dialog .action {margin-top:15px;width:100%}
     <div id="recent"></div>
   </div>
 </section>
+
 <section id="history" class="hidden">
   <div class="card">
     <h2 class="section-title">История кормлений</h2>
     <div id="historyList"></div>
   </div>
 </section>
+
 <section id="stats" class="hidden">
   <div class="card">
     <h2 class="section-title">Статистика за сегодня</h2>
@@ -315,6 +320,7 @@ dialog .action {margin-top:15px;width:100%}
     <div id="allStats"></div>
   </div>
 </section>
+
 <section id="settings" class="hidden">
   <div class="card">
     <h2 class="section-title">Настройки</h2>
@@ -342,14 +348,14 @@ dialog .action {margin-top:15px;width:100%}
   </div>
 </section>
 </main>
-<!-- НИЖНЯЯ НАВИГАЦИЯ -->
+
 <nav id="appNav" class="hidden">
   <button class="active" onclick="showPage('home',this)"><span>⌂</span>Главная</button>
   <button onclick="showPage('history',this)"><span>◷</span>История</button>
   <button onclick="showPage('stats',this)"><span>▥</span>Статистика</button>
   <button onclick="showPage('settings',this)"><span>⚙</span>Настройки</button>
 </nav>
-<!-- ОКНО РЕДАКТИРОВАНИЯ -->
+
 <dialog id="editDialog">
   <h2>Редактировать запись</h2>
   <form id="editForm">
@@ -365,11 +371,10 @@ dialog .action {margin-top:15px;width:100%}
     <button class="action danger" type="button" onclick="closeEdit()">Отмена</button>
   </form>
 </dialog>
+
 <script type="module">
 import { supabase } from "./auth.js";
-/* ---------------------------------
-   ОСНОВНЫЕ ПЕРЕМЕННЫЕ
---------------------------------- */
+
 const DB_NAME = "mamaBabyDatabase";
 const DB_VERSION = 1;
 const STORE_NAME = "feedings";
@@ -380,20 +385,22 @@ let currentUserId = null;
 let loadedUserId = null;
 let undoRecord = null;
 let syncInProgress = false;
+
 const $ = id => document.getElementById(id);
 const now = () => new Date();
+
 function makeTimestamp() {
   return new Date().toISOString();
 }
+
 function setSyncStatus(text, error = false) {
   const el = $("syncStatus");
   if (!el) return;
   el.textContent = text;
   el.style.color = error ? "#a46c63" : "#64856a";
 }
-/* ---------------------------------
-   INDEXEDDB
---------------------------------- */
+
+/* INDEXEDDB */
 function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) {
@@ -421,6 +428,7 @@ function openDatabase() {
     };
   });
 }
+
 function idbPut(record) {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -430,6 +438,7 @@ function idbPut(record) {
     transaction.onabort = () => reject(transaction.error);
   });
 }
+
 function idbGetAllForUser(userId) {
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, "readonly");
@@ -439,9 +448,8 @@ function idbGetAllForUser(userId) {
     request.onerror = () => reject(request.error);
   });
 }
-/* ---------------------------------
-   ПРЕОБРАЗОВАНИЕ ЗАПИСЕЙ
---------------------------------- */
+
+/* ПРЕОБРАЗОВАНИЕ ЗАПИСЕЙ */
 function fromCloud(row) {
   return {
     id: row.id,
@@ -455,6 +463,7 @@ function fromCloud(row) {
     dirty: false
   };
 }
+
 function toCloud(record) {
   return {
     id: record.id,
@@ -467,24 +476,27 @@ function toCloud(record) {
     deleted_at: record.deleted_at || null
   };
 }
+
 function activeRecords() {
   return records.filter(record => !record.deleted_at);
 }
+
 function sorted() {
   return activeRecords().sort(
     (a, b) => new Date(b.date) - new Date(a.date)
   );
 }
+
 function isNewer(a, b) {
   return new Date(a.updated_at || a.date).getTime() >
     new Date(b.updated_at || b.date).getTime();
 }
-/* ---------------------------------
-   ПЕРЕНОС СТАРЫХ ЗАПИСЕЙ
---------------------------------- */
+
+/* ПЕРЕНОС СТАРЫХ ЗАПИСЕЙ */
 async function migrateLegacyRecords(userId) {
   const marker = "mamaBabyMigrated_" + userId;
   if (localStorage.getItem(marker) === "yes") return;
+
   let oldRecords = [];
   try {
     oldRecords = JSON.parse(
@@ -493,12 +505,15 @@ async function migrateLegacyRecords(userId) {
   } catch (error) {
     console.error("Не удалось прочитать старые записи:", error);
   }
+
   if (!Array.isArray(oldRecords)) oldRecords = [];
   const existing = await idbGetAllForUser(userId);
   const existingIds = new Set(existing.map(record => record.id));
+
   for (const old of oldRecords) {
     if (!old || !old.id || !old.date) continue;
     if (existingIds.has(old.id)) continue;
+
     const record = {
       id: old.id,
       user_id: userId,
@@ -514,30 +529,32 @@ async function migrateLegacyRecords(userId) {
   }
   localStorage.setItem(marker, "yes");
 }
-/* ---------------------------------
-   ЗАГРУЗКА ЛОКАЛЬНЫХ ДАННЫХ
---------------------------------- */
+
+/* ЗАГРУЗКА ЛОКАЛЬНЫХ ДАННЫХ */
 async function loadLocalRecords(userId) {
   records = await idbGetAllForUser(userId);
   render();
 }
-/* ---------------------------------
-   СИНХРОНИЗАЦИЯ С SUPABASE
---------------------------------- */
+
+/* СИНХРОНИЗАЦИЯ */
 async function syncNow() {
   if (!currentUserId || !navigator.onLine || syncInProgress) {
     return;
   }
+
   syncInProgress = true;
   setSyncStatus("Синхронизация...");
+
   try {
     const userId = currentUserId;
     const { data: remoteRows, error } = await supabase
       .from("feedings")
       .select("*")
       .eq("user_id", userId);
+
     if (error) throw error;
     if (currentUserId !== userId) return;
+
     const remoteMap = new Map(
       (remoteRows || []).map(row => [row.id, row])
     );
@@ -545,8 +562,7 @@ async function syncNow() {
     const localMap = new Map(
       localRows.map(row => [row.id, row])
     );
-    /* Получаем изменения с сервера
-       и определяем, какие локальные записи нужно отправить. */
+
     for (const remote of remoteRows || []) {
       const local = localMap.get(remote.id);
       if (!local) {
@@ -555,32 +571,37 @@ async function syncNow() {
         localMap.set(converted.id, converted);
         continue;
       }
+
       if (!local.dirty && !isNewer(local, remote)) {
         const converted = fromCloud(remote);
         await idbPut(converted);
         localMap.set(converted.id, converted);
       }
     }
-    /* Отправляем новые и изменённые локальные записи. */
+
     for (const local of localMap.values()) {
       if (currentUserId !== userId) return;
+
       const remote = remoteMap.get(local.id);
       const shouldUpload =
         local.dirty ||
         !remote ||
         isNewer(local, remote);
+
       if (!shouldUpload) continue;
+
       const payload = toCloud(local);
       const { error: uploadError } = await supabase
         .from("feedings")
         .upsert(payload, {
           onConflict: "id"
         });
+
       if (uploadError) throw uploadError;
-      /* Снимаем флаг изменений только если запись
-         за время отправки не успела измениться. */
+
       const latest = (await idbGetAllForUser(userId))
         .find(item => item.id === local.id);
+
       if (
         latest &&
         latest.updated_at === local.updated_at
@@ -589,9 +610,12 @@ async function syncNow() {
         await idbPut(latest);
       }
     }
+
     if (currentUserId !== userId) return;
+
     records = await idbGetAllForUser(userId);
     render();
+
     setSyncStatus(
       "Данные синхронизированы · " +
       new Date().toLocaleTimeString("ru-RU", {
@@ -610,25 +634,29 @@ async function syncNow() {
     syncInProgress = false;
   }
 }
-/* ---------------------------------
-   ВХОД ПОЛЬЗОВАТЕЛЯ
---------------------------------- */
+
+/* ВХОД ПОЛЬЗОВАТЕЛЯ */
 async function activateUser(user) {
   if (!user) return;
+
   if (loadedUserId === user.id) {
     currentUserId = user.id;
     void syncNow();
     return;
   }
+
   currentUserId = user.id;
   loadedUserId = user.id;
   undoRecord = null;
   setSyncStatus("Загружаем записи...");
+
   try {
     await openDatabase();
     await migrateLegacyRecords(user.id);
     await loadLocalRecords(user.id);
+
     if (currentUserId !== user.id) return;
+
     if (navigator.onLine) {
       await syncNow();
     } else {
@@ -642,17 +670,18 @@ async function activateUser(user) {
     );
   }
 }
+
 function deactivateUser() {
   currentUserId = null;
   loadedUserId = null;
   records = [];
   undoRecord = null;
 }
-/* ---------------------------------
-   СОЗДАНИЕ ЗАПИСИ
---------------------------------- */
+
+/* СОЗДАНИЕ ЗАПИСИ */
 async function addRecord(side) {
   if (!currentUserId || !db) return;
+
   const timestamp = makeTimestamp();
   const record = {
     id: crypto.randomUUID(),
@@ -665,6 +694,7 @@ async function addRecord(side) {
     deleted_at: null,
     dirty: true
   };
+
   try {
     await idbPut(record);
     records.push(record);
@@ -675,22 +705,24 @@ async function addRecord(side) {
     alert("Не удалось сохранить запись: " + error.message);
   }
 }
-/* ---------------------------------
-   ОТМЕНА ПОСЛЕДНЕГО ДЕЙСТВИЯ
---------------------------------- */
+
+/* ОТМЕНА ПОСЛЕДНЕГО ДЕЙСТВИЯ */
 async function undoLast() {
   if (!undoRecord) {
     alert("Нет записи, которую можно отменить.");
     return;
   }
+
   const record = records.find(item => item.id === undoRecord);
   if (!record || record.deleted_at) {
     undoRecord = null;
     return;
   }
+
   record.deleted_at = makeTimestamp();
   record.updated_at = record.deleted_at;
   record.dirty = true;
+
   try {
     await idbPut(record);
     undoRecord = null;
@@ -700,47 +732,55 @@ async function undoLast() {
     alert("Не удалось отменить запись: " + error.message);
   }
 }
-/* ---------------------------------
-   РЕДАКТИРОВАНИЕ
---------------------------------- */
+
+/* РЕДАКТИРОВАНИЕ */
 function localInputDate(date) {
   const d = new Date(date);
   const pad = n => String(n).padStart(2, "0");
+
   return d.getFullYear() + "-" +
     pad(d.getMonth() + 1) + "-" +
     pad(d.getDate()) + "T" +
     pad(d.getHours()) + ":" +
     pad(d.getMinutes());
 }
+
 function editRecord(id) {
   const record = records.find(
     item => item.id === id && !item.deleted_at
   );
   if (!record) return;
+
   $("editId").value = id;
   $("editSide").value = record.side;
   $("editDate").value = localInputDate(record.date);
   $("editDialog").showModal();
 }
+
 function closeEdit() {
   $("editDialog").close();
 }
+
 $("editForm").addEventListener("submit", async event => {
   event.preventDefault();
+
   const record = records.find(
     item => item.id === $("editId").value
   );
   if (!record) return;
+
   const selectedDate = new Date($("editDate").value);
   if (Number.isNaN(selectedDate.getTime())) {
     alert("Проверь дату и время.");
     return;
   }
+
   record.side = $("editSide").value;
   record.date = selectedDate.toISOString();
   record.updated_at = makeTimestamp();
   record.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   record.dirty = true;
+
   try {
     await idbPut(record);
     closeEdit();
@@ -750,17 +790,20 @@ $("editForm").addEventListener("submit", async event => {
     alert("Не удалось сохранить изменения: " + error.message);
   }
 });
-/* ---------------------------------
-   УДАЛЕНИЕ ЗАПИСИ
---------------------------------- */
+
+/* УДАЛЕНИЕ ЗАПИСИ */
 async function deleteRecord(id) {
   if (!confirm("Удалить эту запись?")) return;
+
   const record = records.find(item => item.id === id);
   if (!record) return;
+
   record.deleted_at = makeTimestamp();
   record.updated_at = record.deleted_at;
   record.dirty = true;
+
   if (undoRecord === id) undoRecord = null;
+
   try {
     await idbPut(record);
     render();
@@ -769,9 +812,8 @@ async function deleteRecord(id) {
     alert("Не удалось удалить запись: " + error.message);
   }
 }
-/* ---------------------------------
-   ОТОБРАЖЕНИЕ ИСТОРИИ
---------------------------------- */
+
+/* ОТОБРАЖЕНИЕ ИСТОРИИ */
 function dateText(value) {
   return new Date(value).toLocaleDateString("ru-RU", {
     day: "numeric",
@@ -779,15 +821,18 @@ function dateText(value) {
     year: "numeric"
   });
 }
+
 function timeText(value) {
   return new Date(value).toLocaleTimeString("ru-RU", {
     hour: "2-digit",
     minute: "2-digit"
   });
 }
+
 function sideText(side) {
   return side === "left" ? "Левая грудь" : "Правая грудь";
 }
+
 function recordHTML(record) {
   return `<div class="record">
     <div class="row">
@@ -802,38 +847,45 @@ function recordHTML(record) {
     </div>
   </div>`;
 }
-/* ---------------------------------
-   СТАТИСТИКА
---------------------------------- */
+
+/* СТАТИСТИКА */
 function sameDay(a, b) {
   return a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate();
 }
+
 function getIntervals(list) {
   const arr = [...list].sort(
     (a, b) => new Date(a.date) - new Date(b.date)
   );
   const result = [];
+
   for (let i = 1; i < arr.length; i++) {
     result.push(
       (new Date(arr[i].date) - new Date(arr[i - 1].date)) / 60000
     );
   }
+
   return result;
 }
+
 function duration(minutes) {
   if (!Number.isFinite(minutes)) return "—";
+
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
+
   return h ? `${h} ч ${m} мин` : `${m} мин`;
 }
+
 function periodCount(start, end) {
   return activeRecords().filter(record =>
     new Date(record.date) >= start &&
     new Date(record.date) < end
   );
 }
+
 function startOfDay(date) {
   return new Date(
     date.getFullYear(),
@@ -841,23 +893,26 @@ function startOfDay(date) {
     date.getDate()
   );
 }
-/* ---------------------------------
-   ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
---------------------------------- */
+
+/* ОБНОВЛЕНИЕ ИНТЕРФЕЙСА */
 function render() {
   const list = sorted();
   const today = now();
+
   const todayRecords = list.filter(record =>
     sameDay(new Date(record.date), today)
   );
+
   $("today").textContent = today.toLocaleDateString("ru-RU", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric"
   });
+
   $("timezone").textContent =
     Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   if (list.length) {
     const last = list[0];
     $("lastTime").textContent = timeText(last.date);
@@ -870,23 +925,31 @@ function render() {
     $("lastSide").textContent = "Записей пока нет";
     $("elapsed").textContent = "";
   }
+
   $("countToday").textContent = todayRecords.length + " сегодня";
+
   $("recent").innerHTML =
     list.slice(0, 4).map(recordHTML).join("") ||
     '<div class="empty">Пока нет записей</div>';
+
   $("historyList").innerHTML =
     list.map(recordHTML).join("") ||
     '<div class="empty">История пока пуста</div>';
+
   const left = todayRecords.filter(
     record => record.side === "left"
   ).length;
+
   const right = todayRecords.filter(
     record => record.side === "right"
   ).length;
+
   const intervals = getIntervals(todayRecords);
+
   const avg = intervals.length
     ? intervals.reduce((a, b) => a + b, 0) / intervals.length
     : NaN;
+
   $("dailyStats").innerHTML = `
     <div class="stat">
       <strong>${todayRecords.length}</strong>
@@ -904,6 +967,7 @@ function render() {
       <strong>${right}</strong>
       <small>Правая грудь</small>
     </div>`;
+
   $("intervalStats").innerHTML = `
     <p>Средний: <strong>${duration(avg)}</strong></p>
     <p>Минимальный: <strong>${
@@ -915,41 +979,52 @@ function render() {
     <small class="muted">
       Интервалы рассчитываются между последовательными началами кормлений за сегодня.
     </small>`;
+
   const dayStart = startOfDay(today);
   const weekStart = new Date(dayStart);
   weekStart.setDate(weekStart.getDate() - 6);
+
   const monthStart = new Date(
     today.getFullYear(),
     today.getMonth(),
     1
   );
+
   const week = periodCount(
     weekStart,
     new Date(dayStart.getTime() + 86400000)
   );
+
   const month = periodCount(
     monthStart,
     new Date(dayStart.getTime() + 86400000)
   );
+
   $("weekStats").innerHTML =
     `Всего кормлений за последние 7 дней: <strong>${week.length}</strong>`;
+
   $("monthStats").innerHTML =
     `Всего кормлений за текущий месяц: <strong>${month.length}</strong>`;
+
   $("allStats").innerHTML =
     `Всего записей: <strong>${list.length}</strong>`;
+
   const buckets = [
     ["00–06", 0, 6],
     ["06–12", 6, 12],
     ["12–18", 12, 18],
     ["18–24", 18, 24]
   ];
+
   const counts = buckets.map(bucket =>
     list.filter(record => {
       const hour = new Date(record.date).getHours();
       return hour >= bucket[1] && hour < bucket[2];
     }).length
   );
+
   const max = Math.max(1, ...counts);
+
   $("chart").innerHTML = buckets.map((bucket, index) => `
     <div class="bar-row">
       <span>${bucket[0]}</span>
@@ -960,37 +1035,38 @@ function render() {
     </div>
   `).join("");
 }
-/* ---------------------------------
-   ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ
---------------------------------- */
+
+/* ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ */
 function showPage(id, button) {
   ["home", "history", "stats", "settings"].forEach(page => {
     $(page).classList.toggle("hidden", page !== id);
   });
+
   document.querySelectorAll("nav button").forEach(item => {
     item.classList.remove("active");
   });
+
   const buttons = [...document.querySelectorAll("nav button")];
   const index = ["home", "history", "stats", "settings"].indexOf(id);
+
   if (button) {
     button.classList.add("active");
   } else if (buttons[index]) {
     buttons[index].classList.add("active");
   }
+
   window.scrollTo(0, 0);
 }
-/* ---------------------------------
-   ГЛОБАЛЬНЫЕ ФУНКЦИИ ДЛЯ КНОПОК
---------------------------------- */
+
+/* ГЛОБАЛЬНЫЕ ФУНКЦИИ */
 window.addRecord = addRecord;
 window.undoLast = undoLast;
 window.editRecord = editRecord;
 window.deleteRecord = deleteRecord;
 window.closeEdit = closeEdit;
 window.showPage = showPage;
-/* ---------------------------------
-   СОБЫТИЯ АВТОРИЗАЦИИ
---------------------------------- */
+
+/* СОБЫТИЯ АВТОРИЗАЦИИ */
 supabase.auth.onAuthStateChange((event, session) => {
   if (session?.user) {
     queueMicrotask(() => {
@@ -1000,30 +1076,34 @@ supabase.auth.onAuthStateChange((event, session) => {
     deactivateUser();
   }
 });
-/* ---------------------------------
-   ЗАПУСК
---------------------------------- */
+
+/* ЗАПУСК */
 window.addEventListener("online", () => {
   if (currentUserId) {
     void syncNow();
   }
 });
+
 window.addEventListener("offline", () => {
   setSyncStatus(
     "Нет интернета. Новые записи сохраняются на устройстве."
   );
 });
+
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && currentUserId) {
     void syncNow();
     render();
   }
 });
+
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     await openDatabase();
+
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
+
     if (data.session?.user) {
       await activateUser(data.session.user);
     }
@@ -1035,17 +1115,40 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
   }
 });
-/* Обновление времени и синхронизация */
+
+/* ОБНОВЛЕНИЕ ВРЕМЕНИ И СИНХРОНИЗАЦИЯ */
 setInterval(() => {
   if (currentUserId) {
     render();
   }
 }, 30000);
+
 setInterval(() => {
   if (currentUserId && navigator.onLine) {
     void syncNow();
   }
 }, 60000);
+</script>
+
+<script>
+/* РЕГИСТРАЦИЯ SERVICE WORKER */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(registration => {
+        console.log(
+          "Service Worker зарегистрирован:",
+          registration.scope
+        );
+      })
+      .catch(error => {
+        console.error(
+          "Ошибка регистрации Service Worker:",
+          error
+        );
+      });
+  });
+}
 </script>
 </body>
 </html>
