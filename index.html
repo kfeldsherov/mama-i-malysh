@@ -8,7 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Мама и малыш">
 <title>Мама и малыш</title>
-
 <style>
 :root {
   --bg:#f3f5ed;
@@ -169,16 +168,91 @@ dialog .action {margin-top:15px;width:100%}
 .hidden {display:none!important}
 .muted {color:var(--muted);font-size:13px}
 .empty {text-align:center;padding:25px 5px;color:var(--muted);font-size:14px}
+#authPanel {
+  max-width:520px;
+  margin:20px auto;
+  padding:10px 17px;
+}
+#authPanel .auth-switch {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:18px 0;
+}
+#authPanel .auth-switch button.active {
+  background:#dceade;
+  color:#49634d;
+  font-weight:650;
+}
+#authMessage {
+  min-height:18px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+#authPanel form > .action {
+  width:100%;
+  margin-top:12px;
+}
+#authPanel input {
+  margin-bottom:3px;
+}
 </style>
 </head>
-
 <body>
 <header>
   <h1>Мама и малыш</h1>
   <p id="today"></p>
 </header>
-
-<main>
+<!-- АВТОРИЗАЦИЯ -->
+<section id="authPanel">
+  <div class="card">
+    <h2 class="section-title">Личный кабинет</h2>
+    <p class="muted">Войди или создай аккаунт, чтобы пользоваться дневником кормлений.</p>
+    <div class="auth-switch">
+      <button class="action active" type="button" data-auth-mode="login">Войти</button>
+      <button class="action" type="button" data-auth-mode="register">Регистрация</button>
+    </div>
+    <p id="authMessage" class="muted" aria-live="polite"></p>
+    <!-- ВХОД -->
+    <form id="loginForm" data-auth-form="login">
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" required autocomplete="email">
+      <label for="loginPassword">Пароль</label>
+      <input id="loginPassword" type="password" required autocomplete="current-password">
+      <button class="action" type="submit">Войти</button>
+      <button class="action" type="button" data-auth-mode="reset">Забыли пароль?</button>
+    </form>
+    <!-- РЕГИСТРАЦИЯ -->
+    <form id="registerForm" data-auth-form="register" class="hidden">
+      <label for="regName">Имя</label>
+      <input id="regName" type="text" required autocomplete="name">
+      <label for="regEmail">Email</label>
+      <input id="regEmail" type="email" required autocomplete="email">
+      <label for="regPassword">Пароль (не менее 8 символов)</label>
+      <input id="regPassword" type="password" required minlength="8" autocomplete="new-password">
+      <label for="regRepeat">Повторите пароль</label>
+      <input id="regRepeat" type="password" required minlength="8" autocomplete="new-password">
+      <button class="action" type="submit">Создать аккаунт</button>
+    </form>
+    <!-- ВОССТАНОВЛЕНИЕ ПАРОЛЯ -->
+    <form id="resetForm" data-auth-form="reset" class="hidden">
+      <label for="resetEmail">Email для восстановления пароля</label>
+      <input id="resetEmail" type="email" required autocomplete="email">
+      <button class="action" type="submit">Отправить ссылку</button>
+      <button class="action" type="button" data-auth-mode="login">Назад</button>
+    </form>
+    <!-- УСТАНОВКА НОВОГО ПАРОЛЯ -->
+    <form id="recoveryForm" data-auth-form="recovery" class="hidden">
+      <label for="newPassword">Новый пароль</label>
+      <input id="newPassword" type="password" required minlength="8" autocomplete="new-password">
+      <label for="newPasswordRepeat">Повторите новый пароль</label>
+      <input id="newPasswordRepeat" type="password" required minlength="8" autocomplete="new-password">
+      <button class="action" type="submit">Сохранить новый пароль</button>
+    </form>
+  </div>
+</section>
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+<main id="appMain" class="hidden">
 <section id="home">
   <div class="card last">
     <div class="label">Последнее кормление</div>
@@ -186,7 +260,6 @@ dialog .action {margin-top:15px;width:100%}
     <div class="side" id="lastSide">Записей пока нет</div>
     <div class="elapsed" id="elapsed"></div>
   </div>
-
   <div class="card">
     <h2 class="section-title">Начать кормление</h2>
     <div class="buttons">
@@ -200,12 +273,10 @@ dialog .action {margin-top:15px;width:100%}
       </button>
     </div>
   </div>
-
   <div class="row" style="margin-bottom:15px">
     <button class="action danger" onclick="undoLast()">↶ Отменить последнее действие</button>
     <span class="muted" id="countToday"></span>
   </div>
-
   <div class="card">
     <div class="row">
       <h2 class="section-title" style="margin:0">Последние кормления</h2>
@@ -214,14 +285,12 @@ dialog .action {margin-top:15px;width:100%}
     <div id="recent"></div>
   </div>
 </section>
-
 <section id="history" class="hidden">
   <div class="card">
     <h2 class="section-title">История кормлений</h2>
     <div id="historyList"></div>
   </div>
 </section>
-
 <section id="stats" class="hidden">
   <div class="card">
     <h2 class="section-title">Статистика за сегодня</h2>
@@ -248,10 +317,16 @@ dialog .action {margin-top:15px;width:100%}
     <div id="allStats"></div>
   </div>
 </section>
-
 <section id="settings" class="hidden">
   <div class="card">
     <h2 class="section-title">Настройки</h2>
+    <div class="record">
+      <strong>Мой аккаунт</strong>
+      <small id="accountInfo"></small>
+      <button id="logoutBtn" class="action danger" style="margin-top:12px">
+        Выйти из аккаунта
+      </button>
+    </div>
     <p>Мама и малыш</p>
     <p class="muted">Личный дневник грудного вскармливания.</p>
     <div class="record">
@@ -260,20 +335,19 @@ dialog .action {margin-top:15px;width:100%}
     </div>
     <div class="record">
       <strong>Хранение данных</strong>
-      <small>Демонстрационная версия: локальное хранение браузера.</small>
+      <small>На текущем этапе записи кормлений сохраняются в браузере этого устройства. Облачная синхронизация будет подключена отдельно.</small>
     </div>
-    <p class="muted">В следующей версии здесь появятся регистрация, вход, восстановление пароля и синхронизация.</p>
   </div>
 </section>
 </main>
-
-<nav>
+<!-- НИЖНЯЯ НАВИГАЦИЯ -->
+<nav id="appNav" class="hidden">
   <button class="active" onclick="showPage('home',this)"><span>⌂</span>Главная</button>
   <button onclick="showPage('history',this)"><span>◷</span>История</button>
   <button onclick="showPage('stats',this)"><span>▥</span>Статистика</button>
   <button onclick="showPage('settings',this)"><span>⚙</span>Настройки</button>
 </nav>
-
+<!-- ОКНО РЕДАКТИРОВАНИЯ -->
 <dialog id="editDialog">
   <h2>Редактировать запись</h2>
   <form id="editForm">
@@ -289,27 +363,22 @@ dialog .action {margin-top:15px;width:100%}
     <button class="action danger" type="button" onclick="closeEdit()">Отмена</button>
   </form>
 </dialog>
-
 <script>
 const STORAGE_KEY = "mamaBabyRecords";
 let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let undoRecord = null;
-
 const $ = id => document.getElementById(id);
 const now = () => new Date();
-
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   render();
 }
-
 function localInputDate(date) {
   const d = new Date(date);
   const pad = n => String(n).padStart(2,"0");
   return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+
     "T"+pad(d.getHours())+":"+pad(d.getMinutes());
 }
-
 function dateText(value) {
   return new Date(value).toLocaleDateString("ru-RU",{
     day:"numeric",month:"long",year:"numeric"
@@ -356,7 +425,6 @@ function editRecord(id) {
   $("editDialog").showModal();
 }
 function closeEdit() {$("editDialog").close()}
-
 $("editForm").addEventListener("submit",e=>{
   e.preventDefault();
   const r=records.find(x=>x.id===$("editId").value);
@@ -366,14 +434,12 @@ $("editForm").addEventListener("submit",e=>{
   closeEdit();
   save();
 });
-
 function deleteRecord(id) {
   if(!confirm("Удалить эту запись?"))return;
   records=records.filter(r=>r.id!==id);
   if(undoRecord===id)undoRecord=null;
   save();
 }
-
 function recordHTML(r) {
   return `<div class="record">
     <div class="row">
@@ -388,7 +454,6 @@ function recordHTML(r) {
     </div>
   </div>`;
 }
-
 function sameDay(a,b) {
   return a.getFullYear()===b.getFullYear() &&
     a.getMonth()===b.getMonth() &&
@@ -412,17 +477,14 @@ function periodCount(start,end) {
 function startOfDay(d) {
   return new Date(d.getFullYear(),d.getMonth(),d.getDate());
 }
-
 function render() {
   const list=sorted();
   const today=now();
   const todayRecords=list.filter(r=>sameDay(new Date(r.date),today));
-
   $("today").textContent=today.toLocaleDateString("ru-RU",{
     weekday:"long",day:"numeric",month:"long",year:"numeric"
   });
   $("timezone").textContent=Intl.DateTimeFormat().resolvedOptions().timeZone;
-
   if(list.length) {
     const last=list[0];
     $("lastTime").textContent=timeText(last.date);
@@ -433,41 +495,34 @@ function render() {
     $("lastSide").textContent="Записей пока нет";
     $("elapsed").textContent="";
   }
-
   $("countToday").textContent=todayRecords.length+" сегодня";
   $("recent").innerHTML=list.slice(0,4).map(recordHTML).join("") ||
     '<div class="empty">Пока нет записей</div>';
   $("historyList").innerHTML=list.map(recordHTML).join("") ||
     '<div class="empty">История пока пуста</div>';
-
   const left=todayRecords.filter(r=>r.side==="left").length;
   const right=todayRecords.filter(r=>r.side==="right").length;
   const intervals=getIntervals(todayRecords);
   const avg=intervals.length?intervals.reduce((a,b)=>a+b,0)/intervals.length:NaN;
-
   $("dailyStats").innerHTML=`
     <div class="stat"><strong>${todayRecords.length}</strong><small>Всего кормлений</small></div>
     <div class="stat"><strong>${duration(avg)}</strong><small>Средний интервал</small></div>
     <div class="stat"><strong>${left}</strong><small>Левая грудь</small></div>
     <div class="stat"><strong>${right}</strong><small>Правая грудь</small></div>`;
-
   $("intervalStats").innerHTML=`
     <p>Средний: <strong>${duration(avg)}</strong></p>
     <p>Минимальный: <strong>${intervals.length?duration(Math.min(...intervals)):"—"}</strong></p>
     <p>Максимальный: <strong>${intervals.length?duration(Math.max(...intervals)):"—"}</strong></p>
     <small class="muted">Интервалы рассчитываются между последовательными началами кормлений за сегодня.</small>`;
-
   const dayStart=startOfDay(today);
   const weekStart=new Date(dayStart);
   weekStart.setDate(weekStart.getDate()-6);
   const monthStart=new Date(today.getFullYear(),today.getMonth(),1);
   const week=periodCount(weekStart,new Date(dayStart.getTime()+86400000));
   const month=periodCount(monthStart,new Date(dayStart.getTime()+86400000));
-
   $("weekStats").innerHTML=`Всего кормлений за последние 7 дней: <strong>${week.length}</strong>`;
   $("monthStats").innerHTML=`Всего кормлений за текущий месяц: <strong>${month.length}</strong>`;
   $("allStats").innerHTML=`Всего записей: <strong>${records.length}</strong>`;
-
   const buckets=[
     ["00–06",0,6],["06–12",6,12],["12–18",12,18],["18–24",18,24]
   ];
@@ -483,18 +538,19 @@ function render() {
       <strong>${counts[i]}</strong>
     </div>`).join("");
 }
-
 function showPage(id,button) {
   ["home","history","stats","settings"].forEach(p=>$(p).classList.toggle("hidden",p!==id));
   document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
   const buttons=[...document.querySelectorAll("nav button")];
   const index=["home","history","stats","settings"].indexOf(id);
-  buttons[index].classList.add("active");
+  if(button) button.classList.add("active");
+  else if(buttons[index]) buttons[index].classList.add("active");
   window.scrollTo(0,0);
 }
-
 render();
 setInterval(render,30000);
 </script>
+<!-- ПОДКЛЮЧЕНИЕ SUPABASE AUTH -->
+<script type="module" src="./auth.js"></script>
 </body>
 </html>
